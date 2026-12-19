@@ -1,0 +1,11 @@
+# Build artifacts and downloaded binaries
+dist/
+build/
+*.AppImage
+*.deb
+*.exe
+*.crx3
+*.tar.xz
+*.zip
+wine/
+app/

@@ -1,0 +1,11 @@
+Package: gemini-linux
+Version: 1.29.2
+Section: net
+Priority: optional
+Architecture: amd64
+Maintainer: Pedro21062014 <noreply@github.com>
+Depends: bash, coreutils, libfreetype6, libfontconfig1, libx11-6, libxext6, libxrender1, libxrandr2, libxcursor1, libxinerama1, libxi6, libgl1, libasound2t64 | libasound2, libpulse0
+Description: Google Gemini Desktop for Linux (embedded Wine)
+ Official Google Gemini Windows Electron application (1.29.2)
+ packaged with embedded portable Wine 11.23 (amd64-wow64) so it
+ can run on Linux without requiring a system-wide Wine installation.
