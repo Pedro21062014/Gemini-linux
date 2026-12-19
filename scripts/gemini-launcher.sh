@@ -24,7 +24,7 @@ Options:
 Environment variables:
   GEMINI_WINEPREFIX        Custom Wine prefix directory
   GEMINI_DEBUG=1           Enable Wine debug output
-  GEMINI_DISABLE_GPU=1     Pass --disable-gpu to Electron/Chromium
+  GEMINI_ENABLE_GPU=1      Disable the default --disable-gpu flag (experimental)
 EOF
     exit 0
     ;;
@@ -92,12 +92,11 @@ if [[ ! -f "${WINEPREFIX}/system.reg" ]]; then
   "${WINE_ROOT}/bin/wineboot" --init || true
 fi
 
-ELECTRON_FLAGS=(
-  "--no-sandbox"
-  "--disable-gpu-sandbox"
-)
-
-if [[ "${GEMINI_DISABLE_GPU:-0}" == "1" ]]; then
+# NOTE: Do NOT pass --no-sandbox — Gemini.exe actively refuses to start
+# when security-weakening switches like --no-sandbox are present.
+# --disable-gpu is enabled by default to avoid blank white windows under WineD3D.
+ELECTRON_FLAGS=()
+if [[ "${GEMINI_ENABLE_GPU:-0}" != "1" ]]; then
   ELECTRON_FLAGS+=("--disable-gpu")
 fi
 

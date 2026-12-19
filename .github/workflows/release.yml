@@ -67,9 +67,10 @@ jobs:
           gemini-linux
           ```
 
-          ### Dicas
+          ### Dicas e correções nesta versão
+          - Removida a flag `--no-sandbox` (o `Gemini.exe` recusava iniciar com ela).
+          - `--disable-gpu` agora vem ativado por padrão para evitar tela branca no WineD3D (use `GEMINI_ENABLE_GPU=1 gemini-linux` para testar aceleração de hardware).
           - Em sistemas sem FUSE 2, execute o AppImage com `--appimage-extract-and-run`.
-          - Se houver tela preta ou erro gráfico, teste `GEMINI_DISABLE_GPU=1 gemini-linux`.
           - Para ver logs do Wine: `GEMINI_DEBUG=1 gemini-linux`.
           - Para recriar o prefixo Wine do usuário: `gemini-linux --reset-prefix`.
 
