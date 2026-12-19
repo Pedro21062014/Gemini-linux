@@ -1,0 +1,90 @@
+name: Build and Release Gemini Linux
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.29.2)"
+        required: false
+        default: "v1.29.2"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full squashfs-tools curl python3 dpkg
+
+      - name: Build .deb and .AppImage with embedded Wine
+        run: |
+          chmod +x scripts/build.sh scripts/gemini-launcher.sh packaging/AppRun packaging/DEBIAN/postinst packaging/DEBIAN/postrm
+          ./scripts/build.sh
+
+      - name: Generate SHA-256 checksums
+        run: |
+          cd dist
+          sha256sum gemini-linux_*.deb Gemini-Linux-*.AppImage > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release and upload artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && -n "${{ inputs.tag }}" ]]; then
+            TAG="${{ inputs.tag }}"
+          fi
+          python3 - <<'PY'
+          import pathlib, textwrap
+          sums = pathlib.Path("dist/SHA256SUMS.txt").read_text().strip()
+          notes = textwrap.dedent(f"""\
+          Release do **Gemini for Linux** com **Wine 11.23 (`amd64-wow64`) embutido**, empacotando o aplicativo desktop oficial do Google Gemini para Windows (`v1.29.2`, Electron `45.8.1`).
+
+          > O `GeminiSetup.exe` é um instalador online (*Omaha4 / Google Update stub*). A partir do `appguid` (`{{533DD80C-942A-4464-B6A9-2E59428D784E}}`), o pacote completo oficial `GeminiSetup-1.29.2_uncompressed.exe` foi obtido, extraído e embutido junto com o Wine portátil.
+
+          ### Como usar
+
+          **AppImage:**
+          ```bash
+          chmod +x Gemini-Linux-1.29.2-x86_64.AppImage
+          ./Gemini-Linux-1.29.2-x86_64.AppImage
+          ```
+
+          **Debian / Ubuntu (`.deb`):**
+          ```bash
+          sudo apt install ./gemini-linux_1.29.2_amd64.deb
+          gemini-linux
+          ```
+
+          ### Dicas
+          - Em sistemas sem FUSE 2, execute o AppImage com `--appimage-extract-and-run`.
+          - Se houver tela preta ou erro gráfico, teste `GEMINI_DISABLE_GPU=1 gemini-linux`.
+          - Para ver logs do Wine: `GEMINI_DEBUG=1 gemini-linux`.
+          - Para recriar o prefixo Wine do usuário: `gemini-linux --reset-prefix`.
+
+          ### SHA-256
+          ```
+          {sums}
+          ```
+          """)
+          pathlib.Path("release_notes.md").write_text(notes)
+          PY
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" dist/gemini-linux_*.deb dist/Gemini-Linux-*.AppImage dist/SHA256SUMS.txt --clobber
+          else
+            gh release create "${TAG}" dist/gemini-linux_*.deb dist/Gemini-Linux-*.AppImage dist/SHA256SUMS.txt \
+              --title "Gemini for Linux ${TAG} (Wine embutido)" \
+              --notes-file release_notes.md
+          fi
